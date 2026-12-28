@@ -35,6 +35,7 @@ Keys are read by physical position, so other keyboard layouts and Vietnamese inp
 - `global`: `true` listens on the whole page. By default the piano only listens while it has focus.
 - `key`, `minor`: the key used for `Shift` chords (0 = C, 2 = D…).
 - `sound`: replace the built-in sound with any object that has `on(midi, velocity)` and `off(midi)`.
+- `label`: accessible name of the piano, `Piano` by default.
 - `onNote`, `onShift`: called on each note and on each octave shift.
 
 Returns `lesson`, `stopLesson`, `press`, `release`, `setShift`, `setPedal`, `setLevel`, `destroy`.

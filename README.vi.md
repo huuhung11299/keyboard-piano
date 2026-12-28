@@ -35,6 +35,7 @@ Nhận theo vị trí phím nên bật bộ gõ tiếng Việt vẫn đánh đư
 - `global`: `true` thì nghe phím trên cả trang. Mặc định chỉ nghe khi đàn đang được chọn.
 - `key`, `minor`: giọng cho phím hợp âm (0 = Đô, 2 = Rê…).
 - `sound`: thay tiếng đàn bằng vật có `on(midi, lực)`, `off(midi)`.
+- `label`: tên đàn cho trình đọc màn hình, mặc định `Piano`.
 - `onNote`, `onShift`: gọi khi có nốt, khi dời quãng.
 
 Trả về: `lesson`, `stopLesson`, `press`, `release`, `setShift`, `setPedal`, `setLevel`, `destroy`.
