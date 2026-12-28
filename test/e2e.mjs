@@ -5,7 +5,7 @@ let bad = 0; const eq = (n, a, b) => { const ok = JSON.stringify(a) === JSON.str
 const b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome' });
 try {
   const p = await b.newPage({ viewport: { width: 1100, height: 760 } }); p.on('pageerror', e => eq('lỗi JS', e.message, null)); await mkdir(R + '/shots', { recursive: true });
-  await p.goto(U + '/demo/index.html?lang=vi');
+  await p.goto(U + '/LICENSE');
   const setup = (o = {}) => p.evaluate(async o => { window.P?.destroy(); document.body.innerHTML = '<input id="i"><div id="d"></div>'; const m = await import('/src/keyboard-piano.js'); window.M = m; window.log = []; window.P = m.createPiano(document.getElementById('d'), { global: true, ...o, sound: { on: (n, v) => log.push('+' + n + '@' + v), off: n => log.push('-' + n), stop() {} } }); }, o);
   const take = () => p.evaluate(() => log.splice(0)), k = async c => { await p.keyboard.down(c); await p.keyboard.up(c); };
   await setup();
@@ -33,16 +33,25 @@ try {
   eq('đọc sheet của audio-to-sheet', S, [{ beat: 0, notes: [72], auto: [{ midi: 48, after: 0, dur: 2 }, { midi: 55, after: 2, dur: 2 }] }, { beat: 5, notes: [74], auto: [] }]);
   await p.evaluate(S => { P.setShift(0); P.lesson(S, { bpm: 240 }); }, S); await take(); await k('KeyI'); await p.waitForTimeout(1300); eq('máy đệm tay trái', (await take()).filter(x => /48|55/.test(x)), ['+48@0.32', '-48', '+55@0.32', '-55']);
 
-  // trang mẫu: đánh trọn bài, nhìn màn hình, đo tiếng thật
-  await p.goto(U + '/demo/index.html?lang=vi'); await p.screenshot({ path: R + '/shots/may-tinh.png' });
-  const code = await p.evaluate(async () => (await import('/src/keyboard-piano.js')).KEYMAP), rev = Object.fromEntries(Object.entries(code).map(([c, n]) => [n, c]));
-  for (let i = 0; i < 30; i++) { const w = await want(); await k(rev[w[0]]); } eq('đánh trọn bài mẫu', await p.textContent('#st'), 'Xong bài, không sai nốt nào');
+  // gõ đâu cũng đúng
+  await setup(); await p.evaluate(() => { window.ev = []; P.lesson([60, [62, 65], { notes: [84], auto: [{ midi: 48, after: 3 }] }, 64], { bpm: 60, anyKey: true, onStep: s => ev.push(s.index), onDone: () => ev.push('xong') }); });
+  await k('KeyA'); await k('Enter'); await p.keyboard.down('Digit4'); await p.keyboard.down('Digit4'); await p.keyboard.up('Digit4'); eq('gõ đâu cũng ra nốt kế tiếp', await take(), ['+60@0.6', '-60', '+62@0.6', '+65@0.6', '-62', '-65', '+84@0.6', '-84']); await k('Tab'); await k('F2'); eq('phím chức năng không tính', await p.evaluate(() => ev), [1, 2, 3]);
+  await p.evaluate(() => P.tap()()); eq('chạm cũng được, hết bài thì báo', [await take(), await p.evaluate(() => ev)], [['+64@0.6', '-64'], [1, 2, 3, 4, 'xong']]); await k('KeyQ'); eq('xong bài thì về đàn thường', await take(), ['+72@0.6', '-72']);
+  const songs = await p.evaluate(async () => Object.entries((await import('/songs.js')).SONGS).map(([n, s]) => [n, s.steps.length, s.steps.every(x => x.notes.every(m => m >= 48 && m <= 84) && x.auto === undefined || (x.auto || []).every(a => a.midi >= 36 && a.midi <= 62 && a.after >= 0)), s.steps.at(-1).end])); eq('bài mẫu đủ ô nhịp', songs, [['jingle', 51, true, 64], ['auld', 28, true, 31], ['ode', 30, true, 32], ['elise', 35, true, null], ['twinkle', 42, true, 48]]);
+
+  // trang chơi thử
+  await p.goto(U + '/index.html?lang=vi'); eq('tải đủ tiếng piano', await p.evaluate(() => kpReady), true); eq('vào là gõ đâu cũng đúng', await p.textContent('h1'), 'Gõ phím nào cũng ra nhạc'); await p.screenshot({ path: R + '/shots/may-tinh.png' });
+  for (const c of 'jklasdf') { await p.keyboard.down(c); await p.waitForTimeout(260); await p.keyboard.up(c); } await p.screenshot({ path: R + '/shots/dang-choi.png' }); eq('tiến độ', [await p.textContent('#st'), await p.locator('#stage i').count() > 6], ['7/51', true]);
+  await p.click('#stage', { position: { x: 500, y: 60 } }); eq('chạm sân khấu', await p.textContent('#st'), '8/51'); for (let i = 8; i < 51; i++) await k('KeyA'); await p.waitForTimeout(1900); eq('hết bài thì mời chơi lại', [await p.textContent('h1'), await p.evaluate(() => document.getElementById('msg').className)], ['Hay quá!', '']); await k('KeyA'); eq('chơi lại được', await p.textContent('#st'), '1/51');
+  await p.selectOption('#song', 'auld'); await k('KeyA'); eq('đổi bài', await p.textContent('#st'), '1/28');
+  await p.goto(U + '/index.html?lang=vi&mode=practice&song=ode'); const code = await p.evaluate(async () => (await import('/src/keyboard-piano.js')).KEYMAP), rev = Object.fromEntries(Object.entries(code).map(([c, n]) => [n, c]));
+  for (let i = 0; i < 30; i++) { const w = await want(); await k(rev[w[0]]); } eq('tập trọn bài', await p.textContent('#msg p'), 'Không sai nốt nào.');
+  await p.click('[data-m=free]'); await k('KeyQ'); eq('đánh tự do', await p.isHidden('#song'), true);
   const g = await p.evaluate(() => { const r = e => e.getBoundingClientRect(), W = [...document.querySelectorAll('.kp-w')].map(r), B = [...document.querySelectorAll('.kp-b')]; return { w: W.length, b: B.length, deu: Math.max(...W.map(x => x.width)) - Math.min(...W.map(x => x.width)) < 1.5, tran: document.documentElement.scrollWidth <= innerWidth, giua: B.every(x => { const c = r(x), m = c.left + c.width / 2; return W.some(q => Math.abs(q.right - m) < 1.5); }) }; });
   eq('hình đàn: 19 trắng, 13 đen, phím đen nằm đúng khe', g, { w: 19, b: 13, deu: true, tran: true, giua: true });
   const dinh = await p.evaluate(async () => { const { synth } = await import('/src/keyboard-piano.js'), A = window.AudioContext, C = new OfflineAudioContext(1, 44100 * 2, 44100); window.AudioContext = function () { return C; }; C.resume = () => {}; const s = synth(); for (const n of [48, 52, 55, 60, 64, 67]) s.on(n, 1); window.AudioContext = A; const x = (await C.startRendering()).getChannelData(0); let m = 0; for (const v of x) m = Math.max(m, Math.abs(v)); return m; });
   eq('có tiếng và không vỡ', [dinh > .1, dinh <= 1], [true, true]); console.log('  đỉnh', dinh.toFixed(2));
-  await p.goto(U + '/demo/index.html?lang=en'); eq('trang mẫu tiếng Anh', [await p.textContent('h1'), await p.textContent('#st'), /[ăâđêôơưạ-ỹ]/i.test(await p.evaluate(() => document.querySelector('main').innerText.replace('Tiếng Việt', '')))], ['Computer keyboard piano', '0/30 notes', false]); await p.screenshot({ path: R + '/shots/en.png' }); await p.goto(U + '/demo/index.html?lang=vi');
-  await p.setViewportSize({ width: 390, height: 844 }); await p.reload(); await p.screenshot({ path: R + '/shots/dien-thoai.png' }); eq('điện thoại: không tràn ngang, nốt cần bấm nằm trong màn', await p.evaluate(() => { const r = document.querySelector('.kp-want').getBoundingClientRect(); return [document.documentElement.scrollWidth <= innerWidth, r.left >= 0 && r.right <= innerWidth]; }), [true, true]);
-  await p.click('.kp-want'); eq('chạm bằng tay được', await p.textContent('#st'), '1/30 nốt');
+  for (const m of ['any', 'practice', 'free']) { await p.goto(U + '/index.html?lang=en&mode=' + m); eq('tiếng Anh ' + m, /[ăâđêôơưạ-ỹ]/i.test((await p.evaluate(() => document.body.innerText)).replace('Tiếng Việt', '')), false); }
+  const ph = await b.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true }); await ph.goto(U + '/index.html?lang=vi'); await ph.tap('#stage'); await ph.waitForTimeout(300); eq('điện thoại: chạm ra nhạc, không tràn ngang', [await ph.textContent('#st'), await ph.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight + 1)], ['1/51', true]); await ph.screenshot({ path: R + '/shots/dien-thoai.png' });
 } catch (e) { eq('chạy trọn', e.message, null); }
 await b.close(); srv.close(); console.log(bad ? `HỎNG ${bad}` : 'ĐẠT HẾT'); process.exit(bad ? 1 : 0);

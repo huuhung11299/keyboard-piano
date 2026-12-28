@@ -6,6 +6,8 @@
 
 One JavaScript file, no dependencies, built-in sound.
 
+**[Play it now: press any key](https://huuhung11299.github.io/keyboard-piano/)**
+
 ![The piano on the demo page](docs/demo.png)
 
 ```html
@@ -35,6 +37,7 @@ Keys are read by physical position, so other keyboard layouts and Vietnamese inp
 - `global`: `true` listens on the whole page. By default the piano only listens while it has focus.
 - `key`, `minor`: the key used for `Shift` chords (0 = C, 2 = D…).
 - `sound`: replace the built-in sound with any object that has `on(midi, velocity)` and `off(midi)`.
+- For real piano samples, copy the `samples` folder and pass `sound: sampler('samples')` (also exported). The built-in sound covers until they load.
 - `label`: accessible name of the piano, `Piano` by default.
 - `onNote`, `onShift`: called on each note and on each octave shift.
 
@@ -45,6 +48,7 @@ Returns `lesson`, `stopLesson`, `press`, `release`, `setShift`, `setPedal`, `set
 `piano.lesson(steps, { bpm, onStep, onWrong, onDone })`. A step is a MIDI note, an array of notes, or `{ notes, auto }`, where `auto` is the accompaniment played for you.
 
 - The piano shifts octaves by itself when a note is out of reach.
+- `anyKey: true` turns every key into the right one: whatever is pressed plays the next step. Call `piano.tap()` to do the same from a touch or a button.
 - Chord notes can be pressed one after another, because many keyboards drop keys when three or more are held.
 
 Practise a sheet made by [audio-to-sheet](https://github.com/huuhung11299/audio-to-sheet):
@@ -65,4 +69,4 @@ Ordinary keyboards cannot measure how hard a key is pressed. Lesson mode checks 
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The files in `samples` are [Salamander Grand Piano](samples/LICENSE.txt) by Alexander Holm, CC BY 3.0. The demo tunes are in the public domain.

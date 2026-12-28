@@ -1,0 +1,49 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Press any key, play piano</title>
+<meta name="description" content="Press any key on your computer keyboard and it plays a real tune. Free and open source."><meta property="og:title" content="Press any key, play piano"><meta property="og:description" content="Gõ phím nào cũng ra nhạc. Whatever you press, it plays the tune."><meta property="og:type" content="website"><meta property="og:url" content="https://huuhung11299.github.io/keyboard-piano/"><meta property="og:image" content="https://huuhung11299.github.io/keyboard-piano/docs/demo.png"><meta name="twitter:card" content="summary_large_image">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;min-height:100dvh;display:flex;flex-direction:column;background:#17130f;color:#f5efe6;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:14px 20px;max-width:1120px;width:100%;margin:auto}header{margin-bottom:0;margin-top:0}
+.seg{display:flex;border:1px solid #57493a;border-radius:10px;overflow:hidden}button,select,.a{min-height:44px;padding:0 14px;border:1px solid #57493a;border-radius:10px;background:#241d17;color:inherit;font:inherit;font-size:15px;font-weight:600;cursor:pointer}.seg button{border:0;border-radius:0}.seg button+button{border-left:1px solid #57493a}[aria-pressed=true]{background:#f2b84b;color:#1d1509}
+.a{display:inline-flex;align-items:center;border:0;background:none;padding:0 4px;text-decoration:underline;text-underline-offset:3px}.sp{flex:1}:focus-visible{outline:3px solid #f2b84b;outline-offset:2px}
+#stage{position:relative;flex:1;min-height:240px;max-width:1120px;width:100%;margin:auto;margin-bottom:0;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#msg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center;transition:opacity .3s}#msg h1{margin:0 0 8px;font-size:clamp(30px,6vw,60px);line-height:1.1;letter-spacing:-.02em;text-wrap:balance}#msg p{margin:0;color:#cdbfae;font-size:18px;max-width:34em}#msg.go{opacity:0;pointer-events:none}
+#stage i{position:absolute;bottom:0;border-radius:5px;background:#f2b84b;animation:up 4s linear forwards}#stage i.au{background:#4f8f86;opacity:.75}@keyframes up{to{transform:translateY(-900px)}}
+#bar{height:4px;background:#2d251d;max-width:1120px;width:100%;margin:0 auto}#bar b{display:block;height:100%;width:0;background:#f2b84b;transition:width .15s}
+#dan{max-width:1120px;width:100%;margin:0 auto;--kp-height:clamp(130px,26vh,210px);--kp-down:#f2b84b;--kp-want:#f2b84b}.kp-down{color:#1d1509}
+footer{display:flex;flex-wrap:wrap;gap:4px 18px;padding:14px 20px;max-width:1120px;width:100%;margin:0 auto;font-size:14px;color:#cdbfae}footer a{color:inherit}
+@media(max-width:640px){header,footer{padding:10px 14px}header{gap:8px}.sp{display:none}.seg{width:100%}.seg button{flex:1 1 auto;padding:0 6px;font-size:13.5px;white-space:nowrap}select{flex:1;min-width:0}}
+@media(prefers-reduced-motion:reduce){#stage i{display:none}}
+</style></head><body>
+<header><div class="seg" role="group"><button data-m="any"></button><button data-m="practice"></button><button data-m="free"></button></div><select id="song"></select><button id="share"></button><span class="sp"></span><a class="a" id="lang"></a><a class="a" href="https://github.com/huuhung11299/keyboard-piano">GitHub</a></header>
+<div id="stage"><div id="msg"><h1></h1><p></p></div></div><div id="bar"><b></b></div><div id="dan"></div>
+<footer><span id="st" role="status"></span><span id="help"></span><span>Salamander Grand Piano, Alexander Holm, <a href="samples/LICENSE.txt">CC BY 3.0</a></span></footer>
+<script type="module">
+import { createPiano, sampler } from './src/keyboard-piano.js';
+import { SONGS } from './songs.js';
+const $ = i => document.getElementById(i), Q = new URLSearchParams(location.search), en = (Q.get('lang') || navigator.language).startsWith('vi') ? 0 : 1, L = (vi, e) => en ? e : vi;
+let mode = ['any', 'practice', 'free'].includes(Q.get('mode')) ? Q.get('mode') : 'any', song = Object.hasOwn(SONGS, Q.get('song')) ? Q.get('song') : 'jingle';
+document.documentElement.lang = en ? 'en' : 'vi'; document.title = L('Gõ phím nào cũng ra nhạc', 'Press any key, play piano');
+const M = { any: L('Gõ đâu cũng đúng', 'Any key works'), practice: L('Tập đúng nốt', 'Right notes'), free: L('Đánh tự do', 'Free play') }, stage = $('stage'), msg = $('msg'), quiet = matchMedia('(prefers-reduced-motion:reduce)');
+for (const b of document.querySelectorAll('[data-m]')) { b.textContent = M[b.dataset.m]; b.onclick = () => { mode = b.dataset.m; b.blur(); start(); }; }
+$('song').setAttribute('aria-label', L('Chọn bài', 'Choose a song')); $('song').append(...Object.entries(SONGS).map(([k, s]) => new Option(en ? s.en : s.vi, k))); $('song').onchange = () => { song = $('song').value; $('song').blur(); start(); };
+$('lang').textContent = L('English', 'Tiếng Việt'); $('share').textContent = L('Chia sẻ', 'Share');
+const url = lang => { const u = new URL(location.href); u.search = new URLSearchParams({ song, mode, ...(lang && { lang }) }); return u.href; };
+$('share').onclick = async e => { const b = e.currentTarget; b.blur(); const d = { title: document.title, url: url() }; try { if (navigator.share && matchMedia('(pointer:coarse)').matches) return await navigator.share(d); await navigator.clipboard.writeText(d.url); b.textContent = L('Đã chép link', 'Link copied'); setTimeout(() => { b.textContent = L('Chia sẻ', 'Share'); }, 1800); } catch (x) { if (x.name !== 'AbortError') prompt(L('Chép link này:', 'Copy this link:'), d.url); } };
+// dải sáng bay lên từ phím vừa đánh
+const lights = new Map(), light = n => {
+  const old = lights.get(n.midi); if (old) { clearInterval(old.t); lights.delete(n.midi); } if (!n.on || quiet.matches) return; const k = $('dan').querySelector(`[data-midi="${n.midi}"]`), s = stage.getBoundingClientRect(); if (!k) return; const r = k.getBoundingClientRect(); if (r.right < s.left || r.left > s.right) return;
+  const i = document.createElement('i'), t0 = performance.now(), grow = () => { i.style.height = Math.min(500, 14 + (performance.now() - t0) * .225) + 'px'; i.style.marginBottom = -Math.min(500, 14 + (performance.now() - t0) * .225) + 'px'; }; if (n.auto) i.className = 'au'; i.style.left = r.left - s.left + 3 + 'px'; i.style.width = r.width - 6 + 'px'; grow(); stage.append(i); i.onanimationend = () => i.remove(); lights.set(n.midi, { t: setInterval(grow, 30) });
+};
+const sound = sampler('samples'), piano = createPiano($('dan'), { global: true, sound, label: L('Đàn piano', 'Piano'), onNote: light });
+const say = (h, p) => { msg.querySelector('h1').textContent = h; msg.querySelector('p').textContent = p; msg.classList.remove('go'); }, prog = (i, n) => { document.querySelector('#bar b').style.width = 100 * i / n + '%'; };
+let done = 0; const start = () => {
+  clearTimeout(done); piano.stopLesson(); piano.setShift(0); prog(0, 1); $('st').textContent = ''; for (const b of document.querySelectorAll('[data-m]')) b.setAttribute('aria-pressed', b.dataset.m === mode); $('song').value = song; $('song').hidden = mode === 'free'; $('lang').href = url(en ? 'vi' : 'en'); const S = SONGS[song], T = S.steps.length; let wrong = 0;
+  $('help').textContent = mode === 'any' ? L('Mũi tên lên xuống: mạnh, nhẹ', 'Up and down arrows: louder, softer') : L('Phím cách: ngân tiếng. Mũi tên: dời quãng, mạnh nhẹ. Shift + phím: hợp âm', 'Space: sustain. Arrows: octave and volume. Shift + key: chord');
+  if (mode === 'free') return say(L('Đánh tự do', 'Free play'), L('Chữ cái là phím trắng, hàng phía trên là phím đen.', 'Letters are white keys, the row above them is black.'));
+  const onStep = s => { msg.classList.add('go'); prog(s.index, T); $('st').textContent = `${s.index}/${T}` + (wrong ? L(', nhầm ', ', wrong: ') + wrong : ''); };
+  if (mode === 'any') { say(L('Gõ phím nào cũng ra nhạc', 'Press any key'), L('Cứ gõ theo nhịp bạn nhớ. Trên điện thoại thì chạm màn hình.', 'Tap out the rhythm you remember. On a phone, touch the screen.')); piano.lesson(S.steps, { bpm: S.bpm, anyKey: true, onStep, onDone: () => { done = setTimeout(() => { start(); say(L('Hay quá!', 'Bravo!'), L('Gõ tiếp để chơi lại, hoặc chọn bài khác.', 'Keep pressing to play again, or pick another song.')); }, 1600); } }); }
+  else { say(L('Bấm phím sáng vàng', 'Press the yellow key'), L('Nhạc đứng chờ tới khi bạn bấm đúng nốt.', 'The music waits until you hit the right note.')); piano.lesson(S.steps, { bpm: S.bpm, onStep, onWrong: () => { wrong++; }, onDone: r => { say(L('Xong bài!', 'Finished!'), r.wrong ? L(`Bấm nhầm ${r.wrong} lần.`, `Wrong notes: ${r.wrong}.`) : L('Không sai nốt nào.', 'Not a single wrong note.')); } }); }
+};
+const down = new Map(); stage.onpointerdown = e => { if (mode === 'any' && !e.button) down.set(e.pointerId, piano.tap()); }; for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { down.get(e.pointerId)?.(); down.delete(e.pointerId); });
+if (mode === 'free') addEventListener('keydown', () => msg.classList.add('go'), { once: true }); start(); window.kpReady = sound.ready;
+</script></body></html>
