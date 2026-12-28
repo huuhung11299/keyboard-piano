@@ -1,63 +1,67 @@
 # keyboard-piano
 
-**Biến bàn phím máy tính thành đàn piano trên trang web của bạn**, kèm chế độ tập: máy đứng chờ tới khi người chơi bấm đúng nốt.
+**English** · [Tiếng Việt](README.vi.md)
 
-Một file JavaScript, không phụ thuộc thư viện nào, có sẵn tiếng đàn.
+**Turn a computer keyboard into a piano on your web page**, with a lesson mode that waits until the player hits the right note.
 
-![Đàn trên trang mẫu](docs/demo.png)
+One JavaScript file, no dependencies, built-in sound.
+
+![The piano on the demo page](docs/demo.png)
 
 ```html
-<div id="dan"></div>
+<div id="piano"></div>
 <script type="module">
   import { createPiano } from './keyboard-piano.js'
-  const piano = createPiano(document.getElementById('dan'))
-  piano.lesson([64, 64, 65, 67, [60, 64]], { onDone: r => alert(`Xong, bấm nhầm ${r.wrong} lần`) })
+  const piano = createPiano(document.getElementById('piano'))
+  piano.lesson([64, 64, 65, 67, [60, 64]], { onDone: r => alert(`Done, ${r.wrong} wrong notes`) })
 </script>
 ```
 
-## Phím
+## Keys
 
-| Phím | Việc |
+| Key | Action |
 |---|---|
-| `Z` tới `/`, đen ở hàng `A S D` | Đô 3 tới Mi 4 |
-| `Q` tới `]`, đen ở hàng số | Đô 4 tới Sol 5 |
-| Phím cách | Pedal ngân |
-| `←` `→` | Dời quãng tám, đi hết 88 phím |
-| `↑` `↓` | Đánh mạnh, nhẹ (5 mức) |
-| `Shift` + phím | Hợp âm ba theo giọng |
+| `Z` to `/`, black keys on the `A S D` row | C3 to E4 |
+| `Q` to `]`, black keys on the number row | C4 to G5 |
+| Space | Sustain pedal |
+| `←` `→` | Shift by an octave, covering all 88 keys |
+| `↑` `↓` | Louder, softer (5 levels) |
+| `Shift` + key | Triad in the current key |
 
-Nhận theo vị trí phím nên bật bộ gõ tiếng Việt vẫn đánh được. Chuột và màn cảm ứng cũng dùng được.
+Keys are read by physical position, so other keyboard layouts and Vietnamese input methods work too. Mouse and touch are supported.
 
-## Tuỳ chọn của `createPiano(el, options)`
+## Options for `createPiano(el, options)`
 
-- `global`: `true` thì nghe phím trên cả trang. Mặc định chỉ nghe khi đàn đang được chọn.
-- `key`, `minor`: giọng cho phím hợp âm (0 = Đô, 2 = Rê…).
-- `sound`: thay tiếng đàn bằng vật có `on(midi, lực)`, `off(midi)`.
-- `onNote`, `onShift`: gọi khi có nốt, khi dời quãng.
+- `global`: `true` listens on the whole page. By default the piano only listens while it has focus.
+- `key`, `minor`: the key used for `Shift` chords (0 = C, 2 = D…).
+- `sound`: replace the built-in sound with any object that has `on(midi, velocity)` and `off(midi)`.
+- `onNote`, `onShift`: called on each note and on each octave shift.
 
-Trả về: `lesson`, `stopLesson`, `press`, `release`, `setShift`, `setPedal`, `setLevel`, `destroy`.
+Returns `lesson`, `stopLesson`, `press`, `release`, `setShift`, `setPedal`, `setLevel`, `destroy`.
 
-## Chế độ tập
+## Lesson mode
 
-`piano.lesson(steps, { bpm, onStep, onWrong, onDone })`. Mỗi bước là một nốt MIDI, một mảng nốt, hoặc `{ notes, auto }` với `auto` là phần máy đệm.
+`piano.lesson(steps, { bpm, onStep, onWrong, onDone })`. A step is a MIDI note, an array of notes, or `{ notes, auto }`, where `auto` is the accompaniment played for you.
 
-- Đàn tự dời quãng khi nốt nằm ngoài tầm.
-- Hợp âm bấm lần lượt từng nốt cũng được, vì nhiều bàn phím không nhận hết khi giữ từ 3 phím.
+- The piano shifts octaves by itself when a note is out of reach.
+- Chord notes can be pressed one after another, because many keyboards drop keys when three or more are held.
 
-Tập từ sheet của [audio-to-sheet](https://github.com/huuhung11299/audio-to-sheet):
+Practise a sheet made by [audio-to-sheet](https://github.com/huuhung11299/audio-to-sheet):
 
 ```js
 import { stepsFromScore } from './keyboard-piano.js'
 const score = await (await fetch('out/score.json')).json()
-piano.lesson(stepsFromScore(score, 0), { bpm: score.bpm }) // 0 tay phải, 1 tay trái, null cả hai
+piano.lesson(stepsFromScore(score, 0), { bpm: score.bpm }) // 0 right hand, 1 left hand, null both
 ```
 
-## Giới hạn
+## Limitations
 
-Bàn phím thường không đo được lực bấm. Chế độ tập chưa chấm nhịp nhanh chậm, chỉ kiểm đúng nốt.
+Ordinary keyboards cannot measure how hard a key is pressed. Lesson mode checks notes only, not timing.
 
-## Kiểm thử
+## Tests
 
-`npm install`, rồi `npm test` (cần Chrome).
+`npm install`, then `npm test` (needs Chrome).
 
-Giấy phép MIT.
+## License
+
+[MIT](LICENSE)
